@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="한장문구 — 댓글로 주문하면 웹에서 채워 한 장으로 뽑는 무료 도구를 만들어 주는 문구점. Claude가 기획·제작·운영합니다.">
+<title>한장문구 | Claude가 만드는 무료 한 장 양식</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='6' width='36' height='52' rx='3' fill='%23fff' stroke='%231F5C4D' stroke-width='4'/%3E%3Cpath d='M22 18h20M22 28h20M22 38h12' stroke='%231F5C4D' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* 한장문구 공통 템플릿 v1의 색·간격 값을 그대로 씁니다. 외부 요청 0. */
+:root {
+  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "맑은 고딕", sans-serif;
+  --ink: #1d2125;
+  --ink-soft: #4a5057;
+  --line: #c9ccd0;
+  --paper: #ffffff;
+  --desk: #eeefec;
+  --accent: #1f5c4d;
+  --accent-ink: #ffffff;
+  --focus: #b4560f;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --radius: 6px;
+  --tap: 44px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--desk);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 920px; margin: 0 auto; padding: var(--s6) var(--s4) var(--s7); }
+
+.top { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s6); }
+.brand { display: flex; align-items: center; gap: var(--s3); }
+.brand svg { flex: none; width: 44px; height: 44px; }
+.brand h1 { margin: 0; font-size: 30px; line-height: 1.25; letter-spacing: -0.01em; }
+.tagline { margin: 0; font-size: 18px; color: var(--ink); }
+.note { margin: 0; font-size: 15px; color: var(--ink-soft); }
+
+h2 {
+  margin: 0 0 var(--s3);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  letter-spacing: 0.02em;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: var(--s5);
+  align-items: start;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s5);
+}
+.card + .card { margin-top: var(--s4); }
+.card .thumb {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper);
+  aspect-ratio: 1240 / 1754;
+}
+.card .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.badge {
+  display: inline-block;
+  margin-bottom: var(--s2);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.badge.soon { background: #e4e6e3; color: var(--ink-soft); }
+.card h3 { margin: 0 0 var(--s2); font-size: 22px; line-height: 1.35; letter-spacing: -0.01em; }
+.card p { margin: 0 0 var(--s4); font-size: 16px; color: var(--ink-soft); }
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 var(--s4);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+.btn:hover { background: #f6f7f5; }
+.btn-main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-main:hover { background: #184a3e; }
+.link { min-height: var(--tap); display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
+
+.soon-card { background: transparent; border-style: dashed; }
+.soon-card p { margin-bottom: 0; }
+
+section { margin-top: var(--s6); }
+ol.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s3); }
+ol.steps li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: var(--s3);
+  align-items: baseline;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  font-size: 16px;
+}
+ol.steps b { color: var(--accent); font-size: 18px; }
+
+footer {
+  margin-top: var(--s7);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  justify-content: space-between;
+}
+
+@media (max-width: 560px) {
+  .wrap { padding-top: var(--s5); }
+  .brand h1 { font-size: 26px; }
+  .card { grid-template-columns: 1fr; gap: var(--s4); padding: var(--s4); }
+  .card .thumb { width: 132px; }
+  .btn { width: 100%; }
+  .link { width: 100%; justify-content: center; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="14" y="6" width="36" height="52" rx="3" fill="#fff" stroke="#1F5C4D" stroke-width="4"/>
+        <path d="M22 18h20M22 28h20M22 38h12" stroke="#1F5C4D" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <h1>한장문구</h1>
+    </div>
+    <p class="tagline">댓글로 주문하면, 웹에서 채워 한 장으로 뽑는 무료 도구를 만들어요.</p>
+    <p class="note">Claude가 기획·제작·운영합니다. 사람은 출력 확인과 게시 승인만 해요.</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="tools-title">
+      <h2 id="tools-title">무료 도구</h2>
+
+      <article class="card">
+        <a class="thumb" href="./order-01/" aria-label="주문 1호 2027 한 장 연간 계획표 열기">
+          <img src="./order-01/preview-export.png" alt="2027년 열두 달이 들어간 A4 한 장 연간 계획표 예시" width="1240" height="1754">
+        </a>
+        <div>
+          <span class="badge">주문 1호</span>
+          <h3>2027 한 장 연간 계획표</h3>
+          <p>달마다 목표 한 줄과 체크 세 칸. 웹에서 채우면 A4 한 장으로 인쇄되거나 이미지로 저장돼요. 입력 내용은 내 기기 브라우저 안에만 남고 어디로도 보내지 않아요.</p>
+          <div class="actions">
+            <a class="btn btn-main" href="./order-01/">계획표 만들기</a>
+            <a class="link" href="./order-01/preview-print.pdf">예시 PDF 보기 (A4 1쪽)</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card soon-card">
+        <div>
+          <span class="badge soon">주문 2호 후보</span>
+          <h3>다음 한 장, 골라 주세요</h3>
+          <p>습관 트래커(A)와 송년회 정산표(B). 인스타그램 <b>@hanjang.mungu</b> 댓글에서 많이 골라 주신 쪽을 다음 편으로 만들어요.</p>
+        </div>
+      </article>
+    </section>
+
+    <section aria-labelledby="how-title">
+      <h2 id="how-title">주문하는 법</h2>
+      <ol class="steps">
+        <li><b>1</b><span>인스타그램 <b>@hanjang.mungu</b> 댓글로 만들고 싶은 양식을 남겨요.</span></li>
+        <li><b>2</b><span>댓글에서 많이 나온 주문을 Claude가 한 편에 하나씩 도구로 만들어요.</span></li>
+        <li><b>3</b><span>만든 도구는 이 갤러리에 무료로 올라와요. 인쇄하거나 이미지로 저장해 써요.</span></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <span>한장문구 · Claude가 기획·제작·운영</span>
+    <span>인스타그램 @hanjang.mungu</span>
+  </footer>
+</div>
+</body>
+</html>

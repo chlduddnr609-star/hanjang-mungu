@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="달마다 목표 한 줄과 체크 세 칸. 웹에서 채우고 A4 한 장으로 인쇄하거나 이미지로 저장하는 2027 연간 계획표입니다.">
+<title>2027 한 장 연간 계획표 | 한장문구 주문 1호</title>
+<style>
+/* =========================================================
+   한장문구 공통 템플릿 v1
+   - 서체: 기기에 설치된 한글 서체만 사용(외부 요청 0)
+   - 색: 잉크 1 + 강조 1 + 종이 1
+   - 간격: 4px 기준 스케일
+   - 종이: A4(210×297mm), 화면에서는 같은 종이를 축소해 미리보기
+   - 인쇄: @page A4 여백 0, 편집 UI는 숨기고 종이만 출력
+   ========================================================= */
+:root {
+  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "맑은 고딕", sans-serif;
+
+  --ink: #1d2125;          /* 본문 글자 */
+  --ink-soft: #4a5057;     /* 보조 글자, 흰 바탕 대비 8.2:1 */
+  --line: #c9ccd0;         /* 종이 위 괘선 */
+  --paper: #ffffff;
+  --desk: #eeefec;         /* 화면 바탕 */
+  --accent: #1f5c4d;       /* 강조 1색, 흰 바탕 대비 7.8:1 */
+  --accent-ink: #ffffff;
+  --focus: #b4560f;        /* 포커스 링 */
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --radius: 6px;
+  --tap: 44px;             /* 최소 탭 타깃 */
+
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-h2: 20px;
+  --t-h1: 26px;
+  --lh: 1.55;
+
+  --sheet-w: 210mm;
+  --sheet-h: 297mm;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: var(--lh);
+  color: var(--ink);
+  background: var(--desk);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s7); }
+
+.btn {
+  min-height: var(--tap);
+  padding: 0 var(--s4);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+.btn-main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.btn:hover { background: #f6f7f5; }
+.btn-main:hover { background: #184a3e; }
+
+.field { display: grid; gap: var(--s1); }
+.field label { font-size: var(--t-small); color: var(--ink-soft); }
+.field input {
+  min-height: var(--tap);
+  width: 100%;
+  padding: 0 var(--s3);
+  border: 1px solid #8a9097;   /* 입력칸 테두리, 흰 바탕 대비 3.3:1 */
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.field input::placeholder { color: #6b7178; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- 종이(A4) 공통 ---------- */
+.sheet {
+  width: var(--sheet-w);
+  height: var(--sheet-h);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 14mm 13mm 11mm;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6mm;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+
+/* =========================================================
+   주문 1호: 2027 한 장 연간 계획표
+   ========================================================= */
+.top { display: grid; gap: var(--s2); margin-bottom: var(--s5); }
+.top h1 { margin: 0; font-size: var(--t-h1); line-height: 1.3; }
+.top p { margin: 0; color: var(--ink-soft); max-width: 40em; }
+
+.layout { display: grid; gap: var(--s6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; }
+  .preview { position: sticky; top: var(--s4); }
+}
+
+.editor { display: grid; gap: var(--s5); }
+.editor h2 { margin: 0 0 var(--s2); font-size: var(--t-h2); }
+.months { display: grid; gap: var(--s4); }
+.month-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  display: grid;
+  gap: var(--s3);
+}
+.month-card { padding: 0; gap: 0; }
+.month-card summary {
+  min-height: var(--tap);
+  padding: var(--s3) var(--s4);
+  display: flex; align-items: center; gap: var(--s3);
+  cursor: pointer;
+  list-style: none;
+}
+.month-card summary::-webkit-details-marker { display: none; }
+.month-card summary::after {
+  content: ""; margin-left: auto; flex: none;
+  width: 8px; height: 8px;
+  border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft);
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+.month-card[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.month-card summary b { flex: none; min-width: 2.6em; }
+.month-card summary span { color: var(--ink-soft); font-size: var(--t-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.month-card fieldset { border: 0; margin: 0; padding: 0 var(--s4) var(--s4); display: grid; gap: var(--s3); min-width: 0; }
+.jump { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
+@media (min-width: 960px) { .jump { display: none; } }
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.status { min-height: 1.5em; font-size: var(--t-small); color: var(--ink-soft); margin: 0; }
+.note { font-size: var(--t-small); color: var(--ink-soft); margin: 0; }
+
+.preview h2 { margin: 0 0 var(--s2); font-size: var(--t-h2); }
+.preview-frame {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+}
+.preview-frame .sheet { transform-origin: 0 0; position: absolute; top: 0; left: 0; }
+
+/* 종이 안쪽 */
+.p-head { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 7mm; border-bottom: 0.6mm solid var(--ink); padding-bottom: 4mm; }
+.p-year { font-size: 22mm; font-weight: 800; line-height: .82; letter-spacing: -0.5mm; color: var(--accent); }
+.p-motto { display: grid; gap: 1.5mm; }
+.p-motto span { font-size: 3mm; color: var(--ink-soft); }
+.p-motto strong { font-size: 4.6mm; font-weight: 500; min-height: 6.5mm; border-bottom: 0.25mm solid var(--line); line-height: 1.4; }
+
+.p-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 4mm 5mm; min-height: 0; }
+.p-month { display: grid; grid-template-rows: auto auto auto 1fr; gap: 2mm; border-top: 0.25mm solid var(--line); padding-top: 2.5mm; min-height: 0; }
+.p-month h3 { margin: 0; font-size: 4mm; font-weight: 700; }
+.p-goal { font-size: 3.8mm; line-height: 1.4; min-height: 10.6mm; border-bottom: 0.25mm dashed var(--line); padding-bottom: 1mm; }
+.p-goal:empty::before { content: "이달의 목표"; color: #6b7178; }
+.p-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.2mm; align-content: start; }
+.p-checks li { display: grid; grid-template-columns: 3.8mm 1fr; gap: 2mm; align-items: center; font-size: 3.4mm; line-height: 1.35; min-height: 5mm; }
+.p-box { width: 3.8mm; height: 3.8mm; border: 0.3mm solid var(--ink); border-radius: 0.5mm; }
+.p-line { border-bottom: 0.25mm solid var(--line); min-height: 5mm; }
+.p-memo { display: grid; grid-template-rows: auto 1fr; gap: 1mm; min-height: 0; }
+.p-memo span { font-size: 2.6mm; color: var(--ink-soft); }
+.p-memo i { display: block; height: 5.2mm; border-bottom: 0.3mm dotted #8a9097; }
+.p-memo div { display: grid; align-content: start; min-height: 0; }
+
+.p-foot { display: flex; justify-content: space-between; gap: 4mm; font-size: 2.6mm; color: var(--ink-soft); }
+.p-foot b { font-weight: 500; color: var(--ink); margin-left: 2mm; }
+/* ---------- 인쇄 공통 (다른 규칙보다 뒤에 두어야 덮어씀) ---------- */
+@page { size: A4; margin: 0; }
+@media print {
+  html, body { background: var(--paper); }
+  .no-print { display: none !important; }
+  .wrap { max-width: none; margin: 0; padding: 0; }
+  .layout { display: block; }
+  .preview { position: static; }
+  .preview-frame { width: auto !important; height: auto !important; box-shadow: none; }
+  .preview-frame .sheet { position: static; }
+  .sheet { transform: none !important; break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top no-print">
+    <h1>2027 한 장 연간 계획표</h1>
+    <p>달마다 목표 한 줄과 체크 세 칸만 채우세요. 입력한 내용은 이 기기의 브라우저 안에만 저장되고, 어디로도 보내지 않습니다.</p>
+  </header>
+
+  <main class="layout">
+    <section class="editor no-print" aria-labelledby="editor-title">
+      <div>
+        <h2 id="editor-title">채우기</h2>
+        <div class="field">
+          <label for="motto">올해 한 문장</label>
+          <input id="motto" type="text" maxlength="40" placeholder="예: 끝까지 쓰는 한 해" autocomplete="off">
+        </div>
+      </div>
+
+      <a class="jump" href="#preview-title">입력하면서 미리보기 보기</a>
+      <div class="months" id="months"></div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-main" id="btn-print">A4로 인쇄</button>
+        <button type="button" class="btn" id="btn-png">이미지로 저장</button>
+        <button type="button" class="btn" id="btn-clear">모두 비우기</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="note">인쇄 창에서 용지는 A4, 여백은 없음, 배율은 100%로 두면 한 장에 딱 맞습니다. 흑백으로 뽑아도 읽힙니다.</p>
+    </section>
+
+    <section class="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title" class="no-print">미리보기</h2>
+      <div class="preview-frame" id="frame">
+        <article class="sheet" id="sheet" aria-label="인쇄될 계획표">
+          <div class="p-head">
+            <div class="p-year">2027</div>
+            <div class="p-motto"><span>올해 한 문장</span><strong id="p-motto"></strong></div>
+          </div>
+          <div class="p-grid" id="p-grid"></div>
+          <div class="p-foot"><span>목표 한 줄, 체크 세 칸. 다 못 채워도 괜찮습니다.</span><span>한장문구 주문 1호<b>@hanjang.mungu</b></span></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "hanjang-order001-plan2027-v1";
+  var MONTHS = 12, CHECKS = 3;
+  var state = load();
+
+  var monthsEl = document.getElementById("months");
+  var gridEl = document.getElementById("p-grid");
+  var mottoIn = document.getElementById("motto");
+  var mottoOut = document.getElementById("p-motto");
+  var statusEl = document.getElementById("status");
+  var frame = document.getElementById("frame");
+  var sheet = document.getElementById("sheet");
+
+  function blank() {
+    var m = [];
+    for (var i = 0; i < MONTHS; i++) m.push({ goal: "", checks: ["", "", ""] });
+    return { motto: "", months: m };
+  }
+
+  function load() {
+    try {
+      var raw = window.localStorage.getItem(KEY);
+      if (!raw) return blank();
+      var d = JSON.parse(raw);
+      var b = blank();
+      b.motto = typeof d.motto === "string" ? d.motto.slice(0, 40) : "";
+      for (var i = 0; i < MONTHS; i++) {
+        var src = d.months && d.months[i];
+        if (!src) continue;
+        b.months[i].goal = typeof src.goal === "string" ? src.goal.slice(0, 30) : "";
+        for (var j = 0; j < CHECKS; j++) {
+          var c = src.checks && src.checks[j];
+          b.months[i].checks[j] = typeof c === "string" ? c.slice(0, 20) : "";
+        }
+      }
+      return b;
+    } catch (e) {
+      return blank();
+    }
+  }
+
+  var saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(state));
+        statusEl.textContent = "이 기기에 저장했습니다.";
+      } catch (e) {
+        statusEl.textContent = "이 브라우저에서는 저장이 막혀 있습니다. 인쇄나 이미지 저장은 그대로 됩니다.";
+      }
+    }, 300);
+  }
+
+  function field(id, label, value, max, placeholder) {
+    var wrap = document.createElement("div");
+    wrap.className = "field";
+    var l = document.createElement("label");
+    l.htmlFor = id;
+    l.textContent = label;
+    var input = document.createElement("input");
+    input.type = "text";
+    input.id = id;
+    input.maxLength = max;
+    input.autocomplete = "off";
+    input.placeholder = placeholder;
+    input.value = value;
+    wrap.appendChild(l);
+    wrap.appendChild(input);
+    return { wrap: wrap, input: input };
+  }
+
+  function buildEditor() {
+    monthsEl.textContent = "";
+    for (var i = 0; i < MONTHS; i++) {
+      (function (i) {
+        var card = document.createElement("details");
+        card.className = "month-card";
+        if (i === 0) card.open = true;
+        var sum = document.createElement("summary");
+        var sb = document.createElement("b");
+        sb.textContent = (i + 1) + "월";
+        var sp = document.createElement("span");
+        sp.id = "sum-" + i;
+        sp.textContent = state.months[i].goal || "목표를 적어 주세요";
+        sum.appendChild(sb);
+        sum.appendChild(sp);
+        card.appendChild(sum);
+        var fs = document.createElement("fieldset");
+        var lg = document.createElement("legend");
+        lg.className = "visually-hidden";
+        lg.textContent = (i + 1) + "월";
+        fs.appendChild(lg);
+
+        var g = field("goal-" + i, "목표 한 줄", state.months[i].goal, 30, "예: 아침 30분 걷기");
+        g.input.addEventListener("input", function () {
+          state.months[i].goal = g.input.value;
+          sp.textContent = g.input.value.trim() || "목표를 적어 주세요";
+          renderMonth(i);
+          save();
+        });
+        fs.appendChild(g.wrap);
+
+        for (var j = 0; j < CHECKS; j++) {
+          (function (j) {
+            var c = field("check-" + i + "-" + j, "체크 " + (j + 1), state.months[i].checks[j], 20, "");
+            c.input.addEventListener("input", function () {
+              state.months[i].checks[j] = c.input.value;
+              renderMonth(i);
+              save();
+            });
+            fs.appendChild(c.wrap);
+          })(j);
+        }
+        card.appendChild(fs);
+        monthsEl.appendChild(card);
+      })(i);
+    }
+    mottoIn.value = state.motto;
+  }
+
+  function buildSheet() {
+    gridEl.textContent = "";
+    for (var i = 0; i < MONTHS; i++) {
+      var m = document.createElement("section");
+      m.className = "p-month";
+      var h = document.createElement("h3");
+      h.textContent = (i + 1) + "월";
+      var goal = document.createElement("div");
+      goal.className = "p-goal";
+      goal.id = "p-goal-" + i;
+      var ul = document.createElement("ul");
+      ul.className = "p-checks";
+      for (var j = 0; j < CHECKS; j++) {
+        var li = document.createElement("li");
+        var box = document.createElement("span");
+        box.className = "p-box";
+        box.setAttribute("aria-hidden", "true");
+        var t = document.createElement("span");
+        t.className = "p-line";
+        t.id = "p-check-" + i + "-" + j;
+        li.appendChild(box);
+        li.appendChild(t);
+        ul.appendChild(li);
+      }
+      var memo = document.createElement("div");
+      memo.className = "p-memo";
+      memo.setAttribute("aria-hidden", "true");
+      var ml = document.createElement("span");
+      ml.textContent = "돌아보기";
+      var lines = document.createElement("div");
+      for (var k = 0; k < 1; k++) lines.appendChild(document.createElement("i"));
+      memo.appendChild(ml);
+      memo.appendChild(lines);
+      m.appendChild(h);
+      m.appendChild(goal);
+      m.appendChild(ul);
+      m.appendChild(memo);
+      gridEl.appendChild(m);
+    }
+  }
+
+  function renderMonth(i) {
+    document.getElementById("p-goal-" + i).textContent = state.months[i].goal.trim();
+    for (var j = 0; j < CHECKS; j++) {
+      document.getElementById("p-check-" + i + "-" + j).textContent = state.months[i].checks[j].trim();
+    }
+  }
+  function renderAll() {
+    mottoOut.textContent = state.motto.trim();
+    for (var i = 0; i < MONTHS; i++) renderMonth(i);
+  }
+
+  mottoIn.addEventListener("input", function () {
+    state.motto = mottoIn.value;
+    mottoOut.textContent = state.motto.trim();
+    save();
+  });
+
+  /* 미리보기: A4 종이를 칸 너비에 맞춰 축소 */
+  function fit() {
+    var natural = sheet.offsetWidth;
+    var naturalH = sheet.offsetHeight;
+    var avail = frame.parentNode.clientWidth;
+    var scale = Math.min(1, avail / natural);
+    sheet.style.transform = "scale(" + scale + ")";
+    frame.style.width = Math.floor(natural * scale) + "px";
+    frame.style.height = Math.floor(naturalH * scale) + "px";
+  }
+  window.addEventListener("resize", fit);
+
+  document.getElementById("btn-print").addEventListener("click", function () {
+    window.print();
+  });
+
+  document.getElementById("btn-clear").addEventListener("click", function () {
+    if (!window.confirm("입력한 내용을 모두 지울까요? 이 기기에 저장된 내용도 함께 지워집니다.")) return;
+    state = blank();
+    try { window.localStorage.removeItem(KEY); } catch (e) {}
+    buildEditor();
+    renderAll();
+    statusEl.textContent = "모두 비웠습니다.";
+  });
+
+  /* ---------- PNG 저장: 같은 종이를 캔버스에 직접 그림(외부 라이브러리 0) ---------- */
+  var MM = 150 / 25.4; // 150dpi 기준 1mm 픽셀
+  function px(mm) { return Math.round(mm * MM); }
+
+  function wrapText(ctx, text, maxW, maxLines) {
+    var chars = Array.from(text), lines = [], cur = "";
+    for (var k = 0; k < chars.length; k++) {
+      var test = cur + chars[k];
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = chars[k];
+        if (lines.length === maxLines) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (lines.length < maxLines && cur) lines.push(cur);
+    if (lines.length === maxLines && lines.join("").length < chars.length) {
+      var last = lines[maxLines - 1];
+      while (last && ctx.measureText(last + "…").width > maxW) last = last.slice(0, -1);
+      lines[maxLines - 1] = last + "…";
+    }
+    return lines;
+  }
+
+  function drawPNG() {
+    var css = getComputedStyle(document.documentElement);
+    var font = css.getPropertyValue("--font").trim();
+    var ink = css.getPropertyValue("--ink").trim();
+    var soft = css.getPropertyValue("--ink-soft").trim();
+    var line = css.getPropertyValue("--line").trim();
+    var accent = css.getPropertyValue("--accent").trim();
+
+    var W = px(210), H = px(297);
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "alphabetic";
+
+    var L = px(13), R = W - px(13), T = px(14);
+
+    // 머리: 연도
+    ctx.fillStyle = accent;
+    ctx.font = "800 " + px(22) + "px " + font;
+    ctx.fillText("2027", L, T + px(18));
+    var yearW = ctx.measureText("2027").width;
+
+    // 머리: 올해 한 문장
+    var mx = L + yearW + px(7);
+    ctx.fillStyle = soft;
+    ctx.font = "400 " + px(3) + "px " + font;
+    ctx.fillText("올해 한 문장", mx, T + px(8));
+    ctx.fillStyle = ink;
+    ctx.font = "500 " + px(4.6) + "px " + font;
+    var motto = wrapText(ctx, state.motto.trim(), R - mx, 1)[0] || "";
+    ctx.fillText(motto, mx, T + px(15));
+    ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, px(0.25));
+    ctx.beginPath(); ctx.moveTo(mx, T + px(17)); ctx.lineTo(R, T + px(17)); ctx.stroke();
+
+    var headBottom = T + px(22);
+    ctx.strokeStyle = ink; ctx.lineWidth = px(0.6);
+    ctx.beginPath(); ctx.moveTo(L, headBottom); ctx.lineTo(R, headBottom); ctx.stroke();
+
+    // 달 격자 3×4
+    var footH = px(6), gridTop = headBottom + px(6), gridBottom = H - px(11) - footH - px(6);
+    var cols = 3, rows = 4, gx = px(5), gy = px(4);
+    var cw = (R - L - gx * (cols - 1)) / cols;
+    var ch = (gridBottom - gridTop - gy * (rows - 1)) / rows;
+
+    for (var i = 0; i < MONTHS; i++) {
+      var col = i % cols, row = Math.floor(i / cols);
+      var x = L + col * (cw + gx), y = gridTop + row * (ch + gy);
+      var mth = state.months[i];
+
+      ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, px(0.25));
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + cw, y); ctx.stroke();
+
+      ctx.fillStyle = ink;
+      ctx.font = "700 " + px(4) + "px " + font;
+      ctx.fillText((i + 1) + "월", x, y + px(6.8));
+
+      ctx.font = "400 " + px(3.8) + "px " + font;
+      var gl = wrapText(ctx, mth.goal.trim(), cw, 2);
+      if (!gl.length) { ctx.fillStyle = "#6b7178"; gl = ["이달의 목표"]; }
+      for (var g = 0; g < gl.length; g++) ctx.fillText(gl[g], x, y + px(12.3) + g * px(5.2));
+      ctx.fillStyle = ink;
+
+      var goalLine = y + px(20.5);
+      ctx.setLineDash([px(1), px(0.8)]);
+      ctx.beginPath(); ctx.moveTo(x, goalLine); ctx.lineTo(x + cw, goalLine); ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (var j = 0; j < CHECKS; j++) {
+        var cy = goalLine + px(3) + j * px(7.2);
+        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1, px(0.3));
+        ctx.strokeRect(x, cy, px(3.8), px(3.8));
+        ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, px(0.25));
+        ctx.beginPath(); ctx.moveTo(x + px(5.8), cy + px(4.8)); ctx.lineTo(x + cw, cy + px(4.8)); ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.font = "400 " + px(3.4) + "px " + font;
+        var ct = wrapText(ctx, mth.checks[j].trim(), cw - px(5.8), 1)[0] || "";
+        ctx.fillText(ct, x + px(5.8), cy + px(3.5));
+      }
+
+      // 돌아보기 메모 줄
+      var memoTop = goalLine + px(3) + CHECKS * px(7.2) + px(1);
+      ctx.fillStyle = soft;
+      ctx.font = "400 " + px(2.6) + "px " + font;
+      ctx.fillText("돌아보기", x, memoTop + px(2.6));
+      var lineTop = memoTop + px(3.6), lineH = px(5.2);
+      ctx.strokeStyle = "#8a9097"; ctx.lineWidth = Math.max(1, px(0.3));
+      ctx.setLineDash([px(0.3), px(0.9)]);
+      for (var k = 1; k <= 1; k++) {
+        ctx.beginPath(); ctx.moveTo(x, lineTop + k * lineH); ctx.lineTo(x + cw, lineTop + k * lineH); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // 꼬리
+    ctx.fillStyle = soft;
+    ctx.font = "400 " + px(2.6) + "px " + font;
+    var fy = H - px(11);
+    ctx.fillText("목표 한 줄, 체크 세 칸. 다 못 채워도 괜찮습니다.", L, fy);
+    var handle = "@hanjang.mungu";
+    ctx.fillStyle = ink;
+    ctx.font = "500 " + px(2.6) + "px " + font;
+    var hw = ctx.measureText(handle).width;
+    ctx.fillText(handle, R - hw, fy);
+    ctx.fillStyle = soft;
+    ctx.font = "400 " + px(2.6) + "px " + font;
+    var tag = "한장문구 주문 1호";
+    ctx.fillText(tag, R - hw - px(2) - ctx.measureText(tag).width, fy);
+    return c;
+  }
+
+  document.getElementById("btn-png").addEventListener("click", function () {
+    var c = drawPNG();
+    c.toBlob(function (blob) {
+      if (!blob) { statusEl.textContent = "이미지를 만들지 못했습니다. 인쇄 창에서 PDF로 저장해 주세요."; return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "2027-한장-연간계획표.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      statusEl.textContent = "이미지를 저장했습니다. 휴대폰에서는 다운로드 폴더나 파일 앱을 확인하세요.";
+    }, "image/png");
+  });
+
+  // 테스트·확장용 (외부로 보내지 않음)
+  window.__hanjang = { drawPNG: drawPNG, state: function () { return state; } };
+
+  buildEditor();
+  buildSheet();
+  renderAll();
+  fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
