@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="참석자와 결제 금액, 안 먹은 사람만 넣으면 사람별 보낼 돈을 계산해 단톡방에 보낼 이미지 한 장으로 만들어 주는 송년회 정산표입니다.">
+<title>송년회 정산표 | 한장문구 주문 2호</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='6' width='36' height='52' rx='3' fill='%23fff' stroke='%231F5C4D' stroke-width='4'/%3E%3Cpath d='M22 18h20M22 28h20M22 38h12' stroke='%231F5C4D' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* =========================================================
+   한장문구 공통 템플릿 v1 (주문 1호와 같은 값)
+   - 서체: 기기에 설치된 한글 서체만 사용(외부 요청 0)
+   - 색: 잉크 1 + 강조 1 + 종이 1
+   ========================================================= */
+:root {
+  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "맑은 고딕", sans-serif;
+
+  --ink: #1d2125;
+  --ink-soft: #4a5057;     /* 흰 바탕 대비 8.2:1 */
+  --line: #c9ccd0;
+  --paper: #ffffff;
+  --desk: #eeefec;
+  --accent: #1f5c4d;       /* 흰 바탕 대비 7.8:1 */
+  --accent-ink: #ffffff;
+  --focus: #b4560f;
+  --danger: #9b2c2c;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --radius: 6px;
+  --tap: 44px;
+
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-h2: 20px;
+  --t-h1: 26px;
+  --lh: 1.55;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: var(--lh);
+  color: var(--ink);
+  background: var(--desk);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s7); }
+
+.btn {
+  min-height: var(--tap);
+  padding: 0 var(--s4);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+.btn-main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.btn:hover { background: #f6f7f5; }
+.btn-main:hover { background: #184a3e; }
+.btn-quiet { border-color: #8a9097; }
+
+.field { display: grid; gap: var(--s1); min-width: 0; }
+.field label, .field .label { font-size: var(--t-small); color: var(--ink-soft); }
+.field input, .field select {
+  min-height: var(--tap);
+  width: 100%;
+  padding: 0 var(--s3);
+  border: 1px solid #8a9097;   /* 흰 바탕 대비 3.3:1 */
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.field input::placeholder { color: #6b7178; }
+
+/* ---------- 화면 배치 ---------- */
+.top { display: grid; gap: var(--s2); margin-bottom: var(--s5); }
+.top h1 { margin: 0; font-size: var(--t-h1); line-height: 1.3; }
+.top p { margin: 0; color: var(--ink-soft); max-width: 40em; }
+
+.layout { display: grid; gap: var(--s6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); align-items: start; }
+  .preview { position: sticky; top: var(--s4); }
+}
+
+.editor { display: grid; gap: var(--s5); }
+.block {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  display: grid;
+  gap: var(--s3);
+}
+.block h2 { margin: 0; font-size: var(--t-h2); line-height: 1.35; }
+.block .hint { margin: 0; font-size: var(--t-small); color: var(--ink-soft); }
+.row2 { display: grid; gap: var(--s3); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+.add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); align-items: end; }
+
+.people { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.people li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s2);
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  padding-left: var(--s1);
+}
+.people li span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people li em { font-style: normal; font-size: var(--t-small); font-weight: 700; color: var(--accent); padding: 0 var(--s3); }
+.people li.empty { display: block; min-height: 0; padding: var(--s3) 0; border-bottom: 0; color: var(--ink-soft); font-size: var(--t-small); }
+.pay-btn {
+  min-height: var(--tap); padding: 0 var(--s3);
+  border: 1px solid #8a9097; border-radius: var(--radius); background: var(--paper);
+  font-size: var(--t-small); color: var(--ink-soft); cursor: pointer;
+}
+.pay-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--tap); height: var(--tap);
+  border: 0; background: transparent; cursor: pointer;
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+.icon-btn:hover { background: #f1f2f0; color: var(--ink); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+.items { display: grid; gap: var(--s3); }
+.item {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s3);
+  display: grid;
+  gap: var(--s3);
+}
+.item-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--s2); align-items: end; }
+.who { border: 0; margin: 0; padding: 0; min-width: 0; }
+.who legend { padding: 0; margin-bottom: var(--s1); font-size: var(--t-small); color: var(--ink-soft); }
+.who-list { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.toggle { position: relative; display: inline-flex; }
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.toggle span {
+  display: inline-flex; align-items: center; gap: var(--s2);
+  min-height: var(--tap);
+  padding: 0 var(--s3);
+  border: 1px solid #8a9097;
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: var(--paper);
+}
+.toggle span::before {
+  content: ""; flex: none;
+  width: 16px; height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper) center / 12px 12px no-repeat;
+}
+.toggle input:checked + span { border-color: var(--accent); background: #edf3f1; }
+.toggle input:checked + span::before {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.2l2.6 2.6L10 3.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.toggle input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.toggle input:not(:checked) + span { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: #8a9097; }
+.item-sub { margin: 0; font-size: var(--t-small); color: var(--ink-soft); }
+
+.empty { margin: 0; padding: var(--s3); border: 1px dashed #8a9097; border-radius: var(--radius); color: var(--ink-soft); font-size: var(--t-small); }
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.status { min-height: 1.5em; font-size: var(--t-small); color: var(--ink-soft); margin: 0; }
+.note { font-size: var(--t-small); color: var(--ink-soft); margin: 0; }
+.jump { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
+@media (min-width: 960px) { .jump { display: none; } }
+
+.preview h2 { margin: 0 0 var(--s2); font-size: var(--t-h2); }
+.preview-frame {
+  max-width: 540px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+}
+.preview-frame canvas { display: block; width: 100%; height: auto; }
+.print-img { display: none; }
+
+@media (max-width: 480px) {
+  .item-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .item-head .field:first-child { grid-column: 1; grid-row: 1; }
+  .item-head .icon-btn { grid-column: 2; grid-row: 1; }
+  .item-head .field + .field { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+
+/* ---------- 인쇄: 정산표 이미지 한 장만 A4에 ---------- */
+@page { size: A4; margin: 12mm; }
+@media print {
+  html, body { background: var(--paper); }
+  .no-print, .preview-frame canvas { display: none !important; }
+  .wrap { max-width: none; margin: 0; padding: 0; }
+  .layout { display: block; }
+  .preview { position: static; }
+  .preview-frame { max-width: none; box-shadow: none; }
+  .print-img { display: block; width: auto; max-width: 100%; max-height: 270mm; margin: 0 auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top no-print">
+    <h1>송년회 정산표</h1>
+    <p>참석자, 결제 금액, 안 먹은 사람만 넣으면 사람마다 보낼 돈을 계산해 단톡방에 보낼 이미지 한 장으로 만들어요. 입력한 내용은 이 기기의 브라우저 안에만 저장되고, 어디로도 보내지 않습니다.</p>
+  </header>
+
+  <main class="layout">
+    <section class="editor no-print" aria-label="정산 내용 채우기">
+
+      <div class="block">
+        <h2>모임</h2>
+        <div class="row2">
+          <div class="field">
+            <label for="title">모임 이름</label>
+            <input id="title" type="text" maxlength="16" placeholder="예: 우리 팀 송년회" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="date">날짜</label>
+            <input id="date" type="text" maxlength="14" placeholder="예: 12월 27일" autocomplete="off">
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>참석자</h2>
+        <p class="hint">결제한 사람(총무)을 고르면 그 사람은 보낼 돈 대신 "받는 사람"으로 표시돼요.</p>
+        <form class="add-row" id="add-person">
+          <div class="field">
+            <label for="person-name">이름</label>
+            <input id="person-name" type="text" maxlength="8" placeholder="예: 김민지" autocomplete="off" enterkeyhint="done">
+          </div>
+          <button type="submit" class="btn">추가</button>
+        </form>
+        <ul class="people" id="people" aria-label="참석자 목록"></ul>
+        <div class="field">
+          <label for="payer">결제한 사람(총무)</label>
+          <select id="payer"></select>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>결제 내역</h2>
+        <p class="hint">차수마다 금액을 넣고, 그 자리에 없었거나 안 먹은 사람은 눌러서 빼 주세요.</p>
+        <div class="items" id="items"></div>
+        <div class="actions">
+          <button type="button" class="btn" id="add-item">차수 추가</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>보내는 법</h2>
+        <div class="row2">
+          <div class="field">
+            <label for="unit">올림 단위</label>
+            <select id="unit">
+              <option value="1">1원</option>
+              <option value="10">10원</option>
+              <option value="100">100원</option>
+              <option value="1000">1,000원</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="account">보낼 곳 (선택)</label>
+            <input id="account" type="text" maxlength="30" placeholder="예: 카카오뱅크 3333-00-0000000" autocomplete="off">
+          </div>
+        </div>
+        <p class="hint">나눠서 생기는 끝전은 위 단위로 올려 받아요. 남는 돈은 이미지 아래에 따로 적어 둡니다.</p>
+      </div>
+
+      <a class="jump" href="#preview-title">입력하면서 미리보기 보기</a>
+
+      <div class="actions">
+        <button type="button" class="btn btn-main" id="btn-png">이미지로 저장</button>
+        <button type="button" class="btn" id="btn-copy">카톡용 글 복사</button>
+        <button type="button" class="btn" id="btn-print">A4로 인쇄</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-quiet" id="btn-sample">예시로 채워 보기</button>
+        <button type="button" class="btn btn-quiet" id="btn-clear">모두 비우기</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="note">입금이 들어오면 참석자 목록의 "입금 전"을 눌러 "입금 완료"로 바꾸세요. 다시 이미지로 저장해 단톡방에 올리면 누가 남았는지 한눈에 보여요.</p>
+    </section>
+
+    <section class="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title" class="no-print">미리보기</h2>
+      <div class="preview-frame">
+        <canvas id="cv" width="1080" height="1350" role="img" aria-label="정산표 미리보기"></canvas>
+        <img class="print-img" id="print-img" alt="">
+      </div>
+      <div class="visually-hidden no-print"><table id="sr-table" aria-label="사람별 보낼 돈"></table></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "hanjang-order002-settle-v1";
+  var MAX_PEOPLE = 16, MAX_ITEMS = 4;
+  var W = 1080;
+
+  var state = load();
+
+  var $ = function (id) { return document.getElementById(id); };
+  var titleIn = $("title"), dateIn = $("date"), accountIn = $("account"), unitIn = $("unit");
+  var peopleEl = $("people"), payerEl = $("payer"), itemsEl = $("items");
+  var statusEl = $("status"), cv = $("cv");
+
+  var ICON_X = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  /* ---------- 상태 ---------- */
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+  function blank() {
+    return { title: "", date: "", account: "", unit: 100, payer: "", people: [], items: [{ id: uid(), name: "1차", amount: 0, out: [] }] };
+  }
+  function str(v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }
+  function load() {
+    try {
+      var raw = window.localStorage.getItem(KEY);
+      if (!raw) return blank();
+      var d = JSON.parse(raw), b = blank();
+      b.title = str(d.title, 16); b.date = str(d.date, 14); b.account = str(d.account, 30);
+      b.unit = [1, 10, 100, 1000].indexOf(d.unit) >= 0 ? d.unit : 100;
+      b.people = (Array.isArray(d.people) ? d.people : []).slice(0, MAX_PEOPLE).filter(function (p) { return p && typeof p.id === "string"; })
+        .map(function (p) { return { id: p.id, name: str(p.name, 8), paid: !!p.paid }; });
+      var ids = b.people.map(function (p) { return p.id; });
+      b.payer = ids.indexOf(d.payer) >= 0 ? d.payer : "";
+      var items = (Array.isArray(d.items) ? d.items : []).slice(0, MAX_ITEMS).filter(function (it) { return it && typeof it.id === "string"; })
+        .map(function (it) {
+          var amt = Math.floor(Number(it.amount));
+          return { id: it.id, name: str(it.name, 8), amount: isFinite(amt) && amt > 0 ? Math.min(amt, 99999999) : 0,
+            out: (Array.isArray(it.out) ? it.out : []).filter(function (x) { return ids.indexOf(x) >= 0; }) };
+        });
+      if (items.length) b.items = items;
+      return b;
+    } catch (e) { return blank(); }
+  }
+  var saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { window.localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch (e) { statusEl.textContent = "이 브라우저에서는 저장이 막혀 있습니다. 이미지 저장과 복사는 그대로 됩니다."; }
+    }, 300);
+  }
+
+  /* ---------- 계산 ---------- */
+  // 차수마다 금액을 참여 인원으로 나누고, 사람별 합계를 올림 단위로 올립니다.
+  // 정수 원 단위로 계산해 소수점 오차를 피합니다(분자·분모를 따로 들고 갑니다).
+  function compute() {
+    var people = state.people, unit = state.unit;
+    var rows = people.map(function (p) { return { p: p, shares: [], exact: 0, pay: 0 }; });
+    var total = 0;
+    var itemInfo = state.items.map(function (it, k) {
+      var inIds = people.filter(function (p) { return it.out.indexOf(p.id) < 0; }).map(function (p) { return p.id; });
+      var n = inIds.length;
+      total += it.amount;
+      rows.forEach(function (r) {
+        var joined = inIds.indexOf(r.p.id) >= 0;
+        r.shares[k] = joined && n ? it.amount / n : null;
+      });
+      return { name: it.name || (k + 1) + "차", amount: it.amount, n: n };
+    });
+    rows.forEach(function (r) {
+      // 사람별 합계를 분수 합으로 정확히 구한 뒤 올림
+      var num = 0, den = 1;
+      state.items.forEach(function (it, k) {
+        if (r.shares[k] === null) return;
+        var n = itemInfo[k].n;
+        num = num * n + it.amount * den; den = den * n;
+        var g = gcd(num, den); num /= g; den /= g;
+      });
+      r.exact = num / den;
+      r.pay = Math.ceil(num / (den * unit)) * unit;
+      if (num === 0) r.pay = 0;
+    });
+    var unassigned = itemInfo.reduce(function (s, it) { return s + (it.n === 0 ? it.amount : 0); }, 0);
+    // 올림으로 더 걷히는 돈: 총무를 빼고 실제로 보내는 사람들의 (보낼 돈 - 정확한 몫) 합
+    var extra = rows.reduce(function (s, r) { return r.p.id === state.payer ? s : s + (r.pay - r.exact); }, 0);
+    return { rows: rows, items: itemInfo, total: total, extra: Math.round(extra), unassigned: unassigned };
+  }
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function won(n) { return Math.round(n).toLocaleString("ko-KR") + "원"; }
+  function shareText(v) { return v === null ? "빠짐" : Math.round(v).toLocaleString("ko-KR"); }
+
+  /* ---------- 편집 화면 ---------- */
+  function renderPeople() {
+    peopleEl.textContent = "";
+    if (!state.people.length) {
+      var e = document.createElement("li");
+      e.className = "empty";
+      e.textContent = "아직 참석자가 없어요. 이름을 넣고 추가를 눌러 주세요.";
+      peopleEl.appendChild(e);
+    }
+    state.people.forEach(function (p) {
+      var li = document.createElement("li");
+      var isPayer = p.id === state.payer;
+      if (isPayer) li.className = "is-payer";
+      var nm = document.createElement("span");
+      nm.textContent = p.name;
+      li.appendChild(nm);
+      if (isPayer) {
+        var tag = document.createElement("em");
+        tag.textContent = "총무";
+        li.appendChild(tag);
+      } else {
+        var pay = document.createElement("button");
+        pay.type = "button";
+        pay.className = "pay-btn";
+        pay.setAttribute("aria-pressed", p.paid ? "true" : "false");
+        pay.setAttribute("aria-label", p.name + " 입금 완료");
+        pay.textContent = p.paid ? "입금 완료" : "입금 전";
+        pay.addEventListener("click", function () {
+          p.paid = !p.paid;
+          pay.setAttribute("aria-pressed", p.paid ? "true" : "false");
+          pay.textContent = p.paid ? "입금 완료" : "입금 전";
+          update();
+        });
+        li.appendChild(pay);
+      }
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "icon-btn";
+      del.setAttribute("aria-label", p.name + " 빼기");
+      del.innerHTML = ICON_X;
+      del.addEventListener("click", function () { removePerson(p.id); });
+      li.appendChild(del);
+      peopleEl.appendChild(li);
+    });
+    // 총무 선택
+    payerEl.textContent = "";
+    var none = document.createElement("option");
+    none.value = ""; none.textContent = "고르지 않음";
+    payerEl.appendChild(none);
+    state.people.forEach(function (p) {
+      var o = document.createElement("option");
+      o.value = p.id; o.textContent = p.name;
+      payerEl.appendChild(o);
+    });
+    payerEl.value = state.payer;
+  }
+
+  function renderItems() {
+    itemsEl.textContent = "";
+    state.items.forEach(function (it, k) {
+      var box = document.createElement("div");
+      box.className = "item";
+      var head = document.createElement("div");
+      head.className = "item-head";
+
+      var f1 = document.createElement("div"); f1.className = "field";
+      var l1 = document.createElement("label"); l1.htmlFor = "iname-" + it.id; l1.textContent = "이름";
+      var i1 = document.createElement("input"); i1.id = "iname-" + it.id; i1.type = "text"; i1.maxLength = 8; i1.autocomplete = "off";
+      i1.placeholder = (k + 1) + "차 고깃집"; i1.value = it.name;
+      i1.addEventListener("input", function () { it.name = i1.value; update(); });
+      f1.appendChild(l1); f1.appendChild(i1);
+
+      var f2 = document.createElement("div"); f2.className = "field";
+      var l2 = document.createElement("label"); l2.htmlFor = "iamt-" + it.id; l2.textContent = "금액(원)";
+      var i2 = document.createElement("input"); i2.id = "iamt-" + it.id; i2.type = "text"; i2.inputMode = "numeric"; i2.autocomplete = "off";
+      i2.placeholder = "예: 240,000"; i2.value = it.amount ? it.amount.toLocaleString("ko-KR") : "";
+      i2.addEventListener("input", function () {
+        var digits = i2.value.replace(/[^0-9]/g, "").slice(0, 8);
+        it.amount = digits ? parseInt(digits, 10) : 0;
+        var formatted = it.amount ? it.amount.toLocaleString("ko-KR") : "";
+        if (i2.value !== formatted) i2.value = formatted;
+        sub.textContent = subText(it);
+        update();
+      });
+      f2.appendChild(l2); f2.appendChild(i2);
+
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "icon-btn";
+      del.setAttribute("aria-label", (it.name || (k + 1) + "차") + " 지우기");
+      del.innerHTML = ICON_X;
+      del.disabled = state.items.length === 1;
+      del.style.visibility = state.items.length === 1 ? "hidden" : "visible";
+      del.addEventListener("click", function () {
+        state.items = state.items.filter(function (x) { return x.id !== it.id; });
+        renderItems(); update();
+      });
+      head.appendChild(f1); head.appendChild(f2); head.appendChild(del);
+      box.appendChild(head);
+
+      var fs = document.createElement("fieldset");
+      fs.className = "who";
+      var lg = document.createElement("legend");
+      lg.textContent = "같이 낸 사람 (안 먹은 사람은 눌러서 빼기)";
+      fs.appendChild(lg);
+      var list = document.createElement("div");
+      list.className = "who-list";
+      if (!state.people.length) {
+        var e = document.createElement("p"); e.className = "item-sub"; e.textContent = "참석자를 먼저 추가해 주세요.";
+        list.appendChild(e);
+      }
+      state.people.forEach(function (p) {
+        var lab = document.createElement("label"); lab.className = "toggle";
+        var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = it.out.indexOf(p.id) < 0;
+        cb.addEventListener("change", function () {
+          if (cb.checked) it.out = it.out.filter(function (x) { return x !== p.id; });
+          else if (it.out.indexOf(p.id) < 0) it.out.push(p.id);
+          sub.textContent = subText(it);
+          update();
+        });
+        var sp = document.createElement("span"); sp.textContent = p.name;
+        lab.appendChild(cb); lab.appendChild(sp);
+        list.appendChild(lab);
+      });
+      fs.appendChild(list);
+      box.appendChild(fs);
+      var sub = document.createElement("p"); sub.className = "item-sub"; sub.textContent = subText(it);
+      box.appendChild(sub);
+      itemsEl.appendChild(box);
+    });
+    $("add-item").disabled = state.items.length >= MAX_ITEMS;
+  }
+  function subText(it) {
+    var n = state.people.filter(function (p) { return it.out.indexOf(p.id) < 0; }).length;
+    if (!it.amount) return "금액을 넣으면 1인당 금액이 나와요.";
+    if (!n) return "같이 낸 사람이 없어요. 한 명 이상 골라 주세요.";
+    var v = it.amount / n;
+    return n + "명이 나눠서 1인당 " + (Number.isInteger(v) ? won(v) : "약 " + won(v));
+  }
+
+  function addPerson(name) {
+    name = name.trim().slice(0, 8);
+    if (!name) { statusEl.textContent = "이름을 넣어 주세요."; return false; }
+    if (state.people.length >= MAX_PEOPLE) { statusEl.textContent = "한 장에는 " + MAX_PEOPLE + "명까지 들어가요."; return false; }
+    if (state.people.some(function (p) { return p.name === name; })) { statusEl.textContent = "같은 이름이 있어요. 성이나 별명을 붙여 구분해 주세요."; return false; }
+    state.people.push({ id: uid(), name: name, paid: false });
+    statusEl.textContent = name + " 님을 추가했어요.";
+    return true;
+  }
+  function removePerson(id) {
+    state.people = state.people.filter(function (p) { return p.id !== id; });
+    state.items.forEach(function (it) { it.out = it.out.filter(function (x) { return x !== id; }); });
+    if (state.payer === id) state.payer = "";
+    renderPeople(); renderItems(); update();
+  }
+
+  $("add-person").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = $("person-name");
+    if (addPerson(input.value)) { input.value = ""; renderPeople(); renderItems(); update(); }
+    input.focus();
+  });
+  $("add-item").addEventListener("click", function () {
+    if (state.items.length >= MAX_ITEMS) return;
+    state.items.push({ id: uid(), name: (state.items.length + 1) + "차", amount: 0, out: [] });
+    renderItems(); update();
+    var last = itemsEl.querySelectorAll("input[inputmode=numeric]");
+    if (last.length) last[last.length - 1].focus();
+  });
+  payerEl.addEventListener("change", function () {
+    state.payer = payerEl.value;
+    state.people.forEach(function (p) { if (p.id === state.payer) p.paid = false; });
+    renderPeople(); update();
+  });
+  titleIn.addEventListener("input", function () { state.title = titleIn.value; update(); });
+  dateIn.addEventListener("input", function () { state.date = dateIn.value; update(); });
+  accountIn.addEventListener("input", function () { state.account = accountIn.value; update(); });
+  unitIn.addEventListener("change", function () { state.unit = parseInt(unitIn.value, 10); update(); });
+
+  /* ---------- 이미지 그리기 (미리보기·저장·인쇄가 모두 같은 캔버스) ---------- */
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function fit(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    var t = Array.from(text);
+    while (t.length && ctx.measureText(t.join("") + "…").width > maxW) t.pop();
+    return t.join("") + "…";
+  }
+
+  function layout(res) {
+    var nItems = res.items.length, nPeople = Math.max(res.rows.length, 3);
+    var rowH = nPeople > 10 ? 64 : 76;
+    var head = 72 + 70 + 56;                 // 위 여백 + 제목 + 날짜
+    var summary = 40 + 64 + nItems * 50 + 24; // 총액 + 차수 줄
+    var table = 64 + nPeople * rowH;          // 머리 줄 + 사람 줄
+    var foot = 40 + (state.account.trim() ? 60 : 0) + 50 + 44 + 72; // 보낼 곳 + 끝전 + 핸들 + 아래 여백
+    var h = head + summary + table + foot;
+    return { rowH: rowH, nPeople: nPeople, height: Math.max(1350, Math.ceil(h)) };
+  }
+
+  function draw(canvas, scale) {
+    var res = compute();
+    var L = layout(res);
+    var font = css("--font"), ink = css("--ink"), soft = css("--ink-soft"), line = css("--line"), accent = css("--accent");
+    scale = scale || 1;
+    canvas.width = W * scale; canvas.height = L.height * scale;
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, L.height);
+    ctx.textBaseline = "alphabetic";
+    var X0 = 72, X1 = W - 72;
+    var y = 72;
+
+    // 제목
+    ctx.fillStyle = ink;
+    ctx.font = "800 64px " + font;
+    y += 58;
+    ctx.fillText(fit(ctx, state.title.trim() || "송년회 정산", X1 - X0), X0, y);
+    y += 52;
+    ctx.fillStyle = soft;
+    ctx.font = "500 32px " + font;
+    var when = state.date.trim();
+    var nP = res.rows.length;
+    ctx.fillText((when ? when + ", " : "") + nP + "명", X0, y);
+    y += 40;
+
+    // 총액
+    ctx.strokeStyle = ink; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke();
+    y += 62;
+    ctx.fillStyle = ink; ctx.font = "700 36px " + font;
+    ctx.fillText("총 금액", X0, y);
+    ctx.font = "800 44px " + font; ctx.fillStyle = accent;
+    var tw = ctx.measureText(won(res.total));
+    ctx.fillText(won(res.total), X1 - tw.width, y);
+    y += 10;
+    res.items.forEach(function (it) {
+      y += 50;
+      ctx.fillStyle = soft; ctx.font = "400 32px " + font;
+      ctx.fillText(fit(ctx, it.name + " (" + it.n + "명)", 600), X0, y);
+      var t = won(it.amount);
+      ctx.fillText(t, X1 - ctx.measureText(t).width, y);
+    });
+    y += 34;
+
+    // 표
+    var nItems = res.items.length;
+    var payW = 250, nameW = 210, checkW = 64;
+    var itemArea = X1 - X0 - nameW - payW - checkW;
+    var colW = nItems ? itemArea / nItems : 0;
+    ctx.strokeStyle = line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke();
+    y += 46;
+    ctx.fillStyle = soft; ctx.font = "500 28px " + font;
+    ctx.fillText("이름", X0, y);
+    res.items.forEach(function (it, k) {
+      var t = fit(ctx, it.name, colW - 16);
+      ctx.fillText(t, X0 + nameW + colW * (k + 1) - 16 - ctx.measureText(t).width, y);
+    });
+    var hp = "보낼 돈";
+    ctx.fillText(hp, X0 + nameW + itemArea + payW - ctx.measureText(hp).width, y);
+    var hc = "입금";
+    ctx.fillText(hc, X1 - ctx.measureText(hc).width, y);
+    y += 18;
+    ctx.strokeStyle = line;
+    ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke();
+
+    var rowH = L.rowH;
+    if (!res.rows.length) {
+      ctx.fillStyle = soft; ctx.font = "400 32px " + font;
+      ctx.fillText("참석자를 추가하면 여기에 사람별 금액이 나와요.", X0, y + rowH * 1.5);
+    }
+    res.rows.forEach(function (r) {
+      var base = y + rowH / 2 + 12;
+      var isPayer = r.p.id === state.payer;
+      ctx.fillStyle = ink; ctx.font = "700 34px " + font;
+      ctx.fillText(fit(ctx, r.p.name, nameW - 16), X0, base);
+      ctx.font = "400 30px " + font;
+      r.shares.forEach(function (v, k) {
+        ctx.fillStyle = v === null ? "#6b7178" : soft;
+        var t = shareText(v);
+        ctx.fillText(t, X0 + nameW + colW * (k + 1) - 16 - ctx.measureText(t).width, base);
+      });
+      var payX = X0 + nameW + itemArea + payW;
+      if (isPayer) {
+        ctx.fillStyle = accent; ctx.font = "700 30px " + font;
+        var pt = "받는 사람";
+        ctx.fillText(pt, payX - ctx.measureText(pt).width, base);
+      } else {
+        ctx.fillStyle = ink; ctx.font = "800 36px " + font;
+        var t2 = won(r.pay);
+        ctx.fillText(t2, payX - ctx.measureText(t2).width, base);
+        // 입금 칸: 빈 네모 또는 체크
+        var bx = X1 - 36, by = y + rowH / 2 - 18;
+        ctx.lineWidth = 3;
+        if (r.p.paid) {
+          ctx.fillStyle = accent; ctx.fillRect(bx, by, 36, 36);
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+          ctx.beginPath(); ctx.moveTo(bx + 8, by + 19); ctx.lineTo(bx + 15, by + 26); ctx.lineTo(bx + 28, by + 11); ctx.stroke();
+          ctx.lineCap = "butt";
+        } else {
+          ctx.strokeStyle = ink; ctx.strokeRect(bx + 1.5, by + 1.5, 33, 33);
+        }
+      }
+      y += rowH;
+      ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke();
+    });
+    if (res.rows.length < 3) y += rowH * (3 - res.rows.length);
+
+    // 아래
+    y += 60;
+    if (state.account.trim()) {
+      ctx.fillStyle = ink; ctx.font = "700 34px " + font;
+      var payer = state.people.filter(function (p) { return p.id === state.payer; })[0];
+      var acc = "보낼 곳  " + state.account.trim() + (payer ? "  " + payer.name : "");
+      ctx.fillText(fit(ctx, acc, X1 - X0), X0, y);
+      y += 60;
+    }
+    ctx.fillStyle = soft; ctx.font = "400 28px " + font;
+    var noteText = "끝전은 " + state.unit.toLocaleString("ko-KR") + "원 단위로 올렸어요.";
+    if (res.extra > 0) noteText += state.payer ? " 올려서 더 걷히는 " + won(res.extra) + "은 총무 몫이에요." : " 올려서 남는 " + won(res.extra) + "은 걷는 사람 몫이에요.";
+    if (res.unassigned > 0) noteText = "같이 낸 사람이 없는 차수가 있어요. " + won(res.unassigned) + "이 빠졌어요.";
+    ctx.fillText(fit(ctx, noteText, X1 - X0), X0, y);
+
+    // 핸들
+    var fy = L.height - 72;
+    ctx.font = "500 28px " + font; ctx.fillStyle = ink;
+    var handle = "@hanjang.mungu";
+    var hw = ctx.measureText(handle).width;
+    ctx.fillText(handle, X1 - hw, fy);
+    ctx.font = "400 28px " + font; ctx.fillStyle = soft;
+    var tag = "한장문구 주문 2호";
+    ctx.fillText(tag, X1 - hw - 16 - ctx.measureText(tag).width, fy);
+    return res;
+  }
+
+  function srTable(res) {
+    var t = $("sr-table");
+    t.textContent = "";
+    var tr = document.createElement("tr");
+    ["이름", "보낼 돈", "입금"].forEach(function (h) { var th = document.createElement("th"); th.textContent = h; tr.appendChild(th); });
+    t.appendChild(tr);
+    res.rows.forEach(function (r) {
+      var row = document.createElement("tr");
+      var a = document.createElement("td"); a.textContent = r.p.name;
+      var b = document.createElement("td"); b.textContent = r.p.id === state.payer ? "받는 사람" : won(r.pay);
+      var c = document.createElement("td"); c.textContent = r.p.paid ? "완료" : "";
+      row.appendChild(a); row.appendChild(b); row.appendChild(c); t.appendChild(row);
+    });
+    cv.setAttribute("aria-label", "정산표 미리보기, 총 " + won(res.total) + ", " + res.rows.length + "명");
+  }
+
+  var raf = 0;
+  function update() {
+    save();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(function () { srTable(draw(cv, 1)); });
+  }
+
+  /* ---------- 카톡용 글 ---------- */
+  function chatText() {
+    var res = compute();
+    var out = [];
+    out.push("[" + (state.title.trim() || "송년회 정산") + "]" + (state.date.trim() ? " " + state.date.trim() : ""));
+    out.push("총 " + won(res.total) + ", " + res.rows.length + "명");
+    res.items.forEach(function (it) { out.push(it.name + " " + won(it.amount) + " (" + it.n + "명)"); });
+    out.push("");
+    res.rows.forEach(function (r) {
+      if (r.p.id === state.payer) { out.push(r.p.name + " 받는 사람"); return; }
+      out.push(r.p.name + " " + won(r.pay) + (r.p.paid ? " 입금 완료" : ""));
+    });
+    if (state.account.trim()) {
+      var payer = state.people.filter(function (p) { return p.id === state.payer; })[0];
+      out.push("");
+      out.push("보낼 곳: " + state.account.trim() + (payer ? " " + payer.name : ""));
+    }
+    out.push("");
+    out.push("한장문구 정산표로 계산했어요 @hanjang.mungu");
+    return out.join("\n");
+  }
+  $("btn-copy").addEventListener("click", function () {
+    var text = chatText();
+    function done() { statusEl.textContent = "복사했어요. 단톡방에 붙여 넣으세요."; }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { statusEl.textContent = "복사가 막혀 있어요. 이미지로 저장해 보내 주세요."; }
+      ta.remove();
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  });
+
+  /* ---------- 저장·인쇄 ---------- */
+  $("btn-png").addEventListener("click", function () {
+    var c = document.createElement("canvas");
+    draw(c, 1);
+    c.toBlob(function (blob) {
+      if (!blob) { statusEl.textContent = "이미지를 만들지 못했어요. 카톡용 글 복사를 써 주세요."; return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "송년회-정산표.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      statusEl.textContent = "이미지를 저장했어요. 휴대폰에서는 다운로드 폴더나 파일 앱을 확인하세요.";
+    }, "image/png");
+  });
+  function preparePrint() {
+    var c = document.createElement("canvas");
+    draw(c, 2);
+    $("print-img").src = c.toDataURL("image/png");
+  }
+  window.addEventListener("beforeprint", preparePrint);
+  $("btn-print").addEventListener("click", function () {
+    preparePrint();
+    var img = $("print-img");
+    if (img.complete) window.print(); else img.onload = function () { img.onload = null; window.print(); };
+  });
+
+  $("btn-clear").addEventListener("click", function () {
+    if (!window.confirm("입력한 내용을 모두 지울까요? 이 기기에 저장된 내용도 함께 지워집니다.")) return;
+    state = blank();
+    try { window.localStorage.removeItem(KEY); } catch (e) {}
+    syncInputs(); renderPeople(); renderItems(); update();
+    statusEl.textContent = "모두 비웠어요.";
+  });
+
+  function sample() {
+    var names = ["김민지", "이준호", "박서연", "최도윤", "정하은", "강지훈", "윤수아", "한지민"];
+    var b = blank();
+    b.title = "우리 팀 송년회"; b.date = "12월 27일"; b.unit = 100;
+    b.people = names.map(function (n) { return { id: uid(), name: n, paid: false }; });
+    b.payer = b.people[0].id;
+    b.people[2].paid = true;
+    b.items = [
+      { id: uid(), name: "1차 고깃집", amount: 384000, out: [] },
+      { id: uid(), name: "2차 노래방", amount: 98000, out: [b.people[5].id, b.people[7].id] }
+    ];
+    return b;
+  }
+  $("btn-sample").addEventListener("click", function () {
+    if (state.people.length && !window.confirm("지금 입력한 내용을 예시로 바꿀까요?")) return;
+    state = sample();
+    syncInputs(); renderPeople(); renderItems(); update();
+    statusEl.textContent = "예시로 채웠어요. 이름과 금액을 바꿔 써 보세요.";
+  });
+
+  function syncInputs() {
+    titleIn.value = state.title; dateIn.value = state.date; accountIn.value = state.account;
+    unitIn.value = String(state.unit);
+  }
+
+  // 테스트·녹화용 (외부로 보내지 않음)
+  window.__hanjang = { compute: compute, chatText: chatText, state: function () { return state; }, sample: sample,
+    set: function (s) { state = s; syncInputs(); renderPeople(); renderItems(); update(); } };
+
+  syncInputs(); renderPeople(); renderItems(); update();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+})();
+</script>
+</body>
+</html>
