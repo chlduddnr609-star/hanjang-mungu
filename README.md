@@ -13,5 +13,7 @@
 | `order-01/index.html` | 주문 1호 「2027 한 장 연간 계획표」 — 입력 → A4 한 장 인쇄 / 이미지(PNG) 저장, `localStorage`만 사용 |
 | `order-01/preview-export.png` | 주문 1호 도구에서 예시 데이터로 뽑은 PNG (1240×1754) |
 | `order-01/preview-print.pdf` | 주문 1호 도구에서 예시 데이터로 인쇄한 PDF (A4 1쪽) |
+| `order-02/index.html` | 주문 2호 「송년회 정산표」 — 참석자·차수별 금액·빠진 사람 → 사람별 보낼 돈, 이미지(PNG 1080 폭) 저장 / 카톡용 글 복사 / A4 인쇄, `localStorage`만 사용 |
+| `order-02/preview-export.png` | 주문 2호 도구에서 예시 데이터로 뽑은 PNG (1080×1350) |
 
 외부 요청 0건. 입력한 내용은 방문자의 브라우저 안에만 남습니다.
