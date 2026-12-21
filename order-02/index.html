@@ -117,7 +117,8 @@ button, input, select { font: inherit; color: inherit; }
 }
 .people li span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .people li em { font-style: normal; font-size: var(--t-small); font-weight: 700; color: var(--accent); padding: 0 var(--s3); }
-.people li.empty { display: block; min-height: 0; padding: var(--s3) 0; border-bottom: 0; color: var(--ink-soft); font-size: var(--t-small); }
+.people li.empty { display: block; min-height: 0; margin-top: var(--s2); padding: var(--s3); border: 1px dashed #8a9097; border-radius: var(--radius); color: var(--ink-soft); font-size: var(--t-small); }
+.people:has(li.empty) { border-top: 0; }
 .pay-btn {
   min-height: var(--tap); padding: 0 var(--s3);
   border: 1px solid #8a9097; border-radius: var(--radius); background: var(--paper);
